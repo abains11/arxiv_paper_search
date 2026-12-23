@@ -1,0 +1,13 @@
+.git/
+.idea/
+.mypy_cache/
+.pytest_cache/
+.venv/
+.vscode/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+config/.env
+**/.env
+data/
+tests/

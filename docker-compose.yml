@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in config/.env}
+      POSTGRES_DB: ${DB_NAME:-arxiv_papers}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_scripts:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  arxiv_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles:
+      - cli
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./config/.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      EMBEDDING_MODEL: /opt/models/all-MiniLM-L6-v2
+      EMBEDDING_DEVICE: cpu
+      PDF_STORAGE_PATH: /data/pdfs
+      HF_HOME: /home/app/.cache/huggingface
+    volumes:
+      - ./data/pdfs:/data/pdfs
+    init: true
+
+volumes:
+  postgres_data:
